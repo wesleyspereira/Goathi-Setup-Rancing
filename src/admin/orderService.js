@@ -1,7 +1,11 @@
 import { signInAnonymously } from 'firebase/auth'
 import { collection, doc, serverTimestamp, runTransaction } from 'firebase/firestore'
 import { auth, db } from './firebase'
-export async function registerOrder(id, product, price, circuit, notes, name) {
+export async function registerOrder(id, product, price, circuit, notes, name, phone, email = '') {
+  phone = String(phone || '').replace(/\D/g, '')
+  email = String(email || '').trim()
+  if (!/^[0-9]{10,15}$/.test(phone)) throw new Error('Informe um telefone válido com DDD.')
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Informe um e-mail válido.')
   if (!db) throw new Error('Pedidos indisponíveis no momento.')
   await auth.authStateReady()
   const user = auth.currentUser || (await signInAnonymously(auth)).user
@@ -12,7 +16,7 @@ export async function registerOrder(id, product, price, circuit, notes, name) {
     const snapshot=await tx.get(counter)
     const number=(snapshot.exists()?snapshot.data().lastNumber:0)+1
     tx.set(counter,{lastNumber:number,lastOrderId:id})
-    tx.set(target,{uid:user.uid,number,product:product.id,productName:product.name,quotedCents:price==null?null:Math.round(price*100),circuit,notes,name,status:'pending',createdAt:serverTimestamp()})
+    tx.set(target,{uid:user.uid,number,product:product.id,productName:product.name,quotedCents:price==null?null:Math.round(price*100),circuit,notes,name,phone,email,status:'pending',createdAt:serverTimestamp()})
     return formatOrderNumber(number)
   })
 }

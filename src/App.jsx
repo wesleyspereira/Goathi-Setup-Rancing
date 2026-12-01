@@ -53,7 +53,7 @@ function RaceBanner() {
 }
 
 function Purchase({ product, price, close }) {
-  const [orderId]=useState(newOrderId), [name,setName]=useState(''), [busy,setBusy]=useState(false), [error,setError]=useState(''), [saved,setSaved]=useState('')
+  const [orderId]=useState(newOrderId), [name,setName]=useState(''), [phone,setPhone]=useState(''), [email,setEmail]=useState(''), [busy,setBusy]=useState(false), [error,setError]=useState(''), [saved,setSaved]=useState('')
 
   const ref = useRef(null), [circuit, setCircuit] = useState(''), [notes, setNotes] = useState('')
   useEffect(() => {
@@ -64,18 +64,19 @@ function Purchase({ product, price, close }) {
   async function submit(e) {
     e.preventDefault()
     if(busy)return
+    if(!/^[0-9]{10,15}$/.test(phone.replace(/\D/g,''))) {setError('Informe um telefone válido com DDD.');return}
     setBusy(true);setError('')
     let orderCode=saved
     try {
-      if(!orderCode){orderCode=await registerOrder(orderId,product,price,circuit,notes,name.trim());setSaved(orderCode)}
+      if(!orderCode){orderCode=await registerOrder(orderId,product,price,circuit,notes,name.trim(),phone,email);setSaved(orderCode)}
     } catch {setError('Não foi possível registrar seu pedido. Tente novamente ou use o WhatsApp na seção Contato.');setBusy(false);return}
     setBusy(false)
     const checkout = shop.checkout[product.id]
     if (checkout && price != null) { window.location.assign(checkout); return }
-    const message = [`Olá, Goathi! Quero adquirir ${product.name}.`, `Pedido: ${orderCode}`, `Nome: ${name.trim()}`, `Valor: ${money(price)}`, circuit && `Pista: ${circuit}`, notes && `Observações: ${notes}`].filter(Boolean).join('\n')
+    const message = [`Olá, Goathi! Quero adquirir ${product.name}.`, `Pedido: ${orderCode}`, `Nome: ${name.trim()}`, `Telefone: ${phone}`, email.trim() && `E-mail: ${email.trim()}`, `Valor: ${money(price)}`, circuit && `Pista: ${circuit}`, notes && `Observações: ${notes}`].filter(Boolean).join('\n')
     window.location.assign(`https://wa.me/${shop.whatsapp}?text=${encodeURIComponent(message)}`)
   }
-  return <dialog ref={ref} className="purchase-dialog" aria-labelledby="purchase-title" onCancel={close}><button className="close-dialog" onClick={close} aria-label="Fechar pedido">Fechar</button><p className="eyebrow">SEU PEDIDO</p><h2 id="purchase-title">{product.name}</h2><p className="price">{money(price)}</p><form onSubmit={submit}><label>Nome<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" /></label>{product.id === 'individual' && <label>Circuito<select required value={circuit} onChange={e => setCircuit(e.target.value)}><option value="">Selecione uma pista</option>{tracks.map(t => <option key={t.name}>{t.name}</option>)}</select></label>}<label>Observações (opcional)<textarea maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} /></label><p>Confirme disponibilidade, pagamento e entrega com a Goathi. Nenhuma cobrança é realizada nesta página.</p><p role="status">{error}</p><button className="btn" type="submit" disabled={busy}>{busy ? 'Registrando…' : 'Continuar compra'}</button></form></dialog>
+  return <dialog ref={ref} className="purchase-dialog" aria-labelledby="purchase-title" onCancel={close}><button className="close-dialog" onClick={close} aria-label="Fechar pedido">Fechar</button><p className="eyebrow">SEU PEDIDO</p><h2 id="purchase-title">{product.name}</h2><p className="price">{money(price)}</p><form onSubmit={submit}><label>Nome<input required maxLength={60} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" /></label><label>Telefone (obrigatório)<input type="tel" inputMode="tel" autoComplete="tel" required maxLength={24} placeholder="(27) 99999-9999" value={phone} onChange={e=>setPhone(e.target.value)} /></label><label>E-mail (opcional)<input type="email" autoComplete="email" maxLength={254} placeholder="voce@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} /></label>{product.id === 'individual' && <label>Circuito<select required value={circuit} onChange={e => setCircuit(e.target.value)}><option value="">Selecione uma pista</option>{tracks.map(t => <option key={t.name}>{t.name}</option>)}</select></label>}<label>Observações (opcional)<textarea maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} /></label><p>Confirme disponibilidade, pagamento e entrega com a Goathi. Nenhuma cobrança é realizada nesta página.</p><p role="status">{error}</p><button className="btn" type="submit" disabled={busy}>{busy ? 'Registrando…' : 'Continuar compra'}</button></form></dialog>
 }
 export default function App() {
   const { prices, promotion } = useContent()
